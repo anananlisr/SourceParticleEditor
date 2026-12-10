@@ -23,6 +23,7 @@ export default function TopToolbar(){
   useEffect(()=>{void checkUpdate(false)},[])
   const unavailable=s.desktop===null||s.exporting
   return <header><nav className="editor-toolbar" aria-label="编辑工具栏">
+    <img className="app-logo" src="/app-icon.png" alt="MeowParticle" title="MeowParticle" draggable={false}/>
     <span className="filename" title={s.filename}>{s.dirty&&<i className="dirty" aria-label="尚未保存"/>}<span>{s.filename}</span></span>
     <label className="preset"><select aria-label="内置预设" value={s.preset} onChange={e=>preset(e.target.value as PresetId)}>
       <option value="" disabled>自定义文档</option>{PRESETS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
