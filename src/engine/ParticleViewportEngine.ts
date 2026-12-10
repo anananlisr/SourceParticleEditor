@@ -84,7 +84,7 @@ const fragmentShader = `
   void main() {
     vec2 coords = vUv;
     #ifdef RIBBON
-      coords.x = fract(coords.x + scroll);
+      coords.y = fract(coords.y + scroll);
     #endif
     vec4 texel = texture2D(map, coords);
     #ifdef SPRITE
@@ -291,7 +291,10 @@ class RenderBatch {
     const rendererAddSelf = scalar(params,'add_self_amount',0)
     m.uniforms.addSelf.value = rendererAddSelf > 0 ? rendererAddSelf : surface.material?.addSelf ?? 0
     const rendererOverbright = scalar(params,'overbright_factor',1)
-    m.uniforms.overbright.value = (surface.material?.overbrightFactor ?? 1)*(rendererOverbright>0 ? rendererOverbright : 1)
+    const rawOverbright = (surface.material?.overbrightFactor ?? 1)*(rendererOverbright>0 ? rendererOverbright : 1)
+    // Source Sprite/SpriteCard overbright factors (e.g. bendibeam $overbrightfactor 15) are tone-compressed in HDR;
+    // cap harsh linear blowout in LDR WebGL while preserving bright glowing cores.
+    m.uniforms.overbright.value = rawOverbright > 2.5 ? 2.5 + Math.log2(rawOverbright - 1.5) * 0.55 : rawOverbright
     const image = surface.texture.image as {width: number;height:number}
     // Compiled sheet UVs already point to texel centres. Inset only grid
     // rectangles synthesized by the editor, whose coordinates lie on tile edges.
@@ -374,8 +377,10 @@ class RenderBatch {
     const g = this.mesh.geometry
     const curve = new THREE.CatmullRomCurve3(particles.map(q => sourceVector(new THREE.Vector3(), q.position)))
     const scale = scalar(params,'radius_scale',1)
-    const texelSize=scalar(params,'texel_size',1)
-    const uvScale = scalar(params,'texture_scale',1)/(texelSize>0 ? texelSize : 1)
+    const texelSize = scalar(params,'texel_size',1)
+    const image = this.mesh.material.uniforms.map.value?.image as { width?: number; height?: number } | undefined
+    const texLen = Math.max(16, image?.height || image?.width || 64)
+    const uvScale = scalar(params,'texture_scale',1) / (texLen * (texelSize > 0 ? texelSize : 1))
     const point = new THREE.Vector3(), previous = new THREE.Vector3(), dir = new THREE.Vector3()
     let distance = 0
     for (let j = 0; j < count; j++) {
@@ -387,12 +392,13 @@ class RenderBatch {
       if (j) distance += previous.distanceTo(point)
       previous.copy(point)
       const lerp = THREE.MathUtils.lerp
-      const width = Math.max(0,lerp(a.radius,b.radius,f) * scale)
+      const width = Math.max(0,lerp(a.radius,b.radius,f) * 0.5 * scale)
       for (let s = 0; s < 2; s++) {
         const i = j * 2 + s
         g.getAttribute('position').setXYZ(i,point.x,point.y,point.z)
         g.getAttribute('tangentDir').setXYZ(i,dir.x,dir.y,dir.z)
-        g.getAttribute('uv').setXY(i,distance * uvScale,s)
+        // Source render_rope maps cross-section to U (0..1) and length along V.
+        g.getAttribute('uv').setXY(i,s,distance * uvScale)
         g.getAttribute('side').setX(i,(s ? 1 : -1) * width)
         g.getAttribute('tint').setXYZW(i,lerp(a.color[0],b.color[0],f),lerp(a.color[1],b.color[1],f),
           lerp(a.color[2],b.color[2],f),lerp(a.alpha*a.alpha2,b.alpha*b.alpha2,f))
