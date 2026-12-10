@@ -8,7 +8,7 @@ import Modals from './components/Modals'
 import {current,history,useEditor,probeDesktop,report} from './state/editorStore'
 export default function App(){
   const s=useEditor()
-  useEffect(()=>{ document.title=(s.dirty?'● ':'')+s.filename+' - 起源粒子编辑器' },[s.filename,s.dirty])
+  useEffect(()=>{ document.title=(s.dirty?'● ':'')+s.filename+' - MeowParticle' },[s.filename,s.dirty])
   useEffect(()=>{ void probeDesktop().catch(report) },[])
   useEffect(()=>{
     function keys(e:KeyboardEvent){

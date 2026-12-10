@@ -720,7 +720,14 @@ export class ParticleViewportEngine {
     }
   }
   setModelBindings(bindings: ModelCpBinding[]) {
+    const prevCps = new Set(this.modelBindings.map(b => b.cp))
     this.modelBindings = bindings
+    const nextCps = new Set(bindings.map(b => b.cp))
+    for (const cpIdx of prevCps) {
+      if (!nextCps.has(cpIdx) && cpIdx >= 0 && cpIdx < this.simulator.controlPoints.length) {
+        this.simulator.controlPoints[cpIdx].basis = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+      }
+    }
     this.syncModelBindings()
   }
   private applyModelTransform() {
@@ -758,6 +765,13 @@ export class ParticleViewportEngine {
       const cp = this.simulator.controlPoints[b.cp]
       cp.origin[0] = wx; cp.origin[1] = wy; cp.origin[2] = wz
       cp.position[0] = wx; cp.position[1] = wy; cp.position[2] = wz
+      // Propagate full 3D orientation (attachment/bone rotation + model yaw) to CP basis
+      // so local-coordinate particle emitters match HLMV and in-game GMod exactly.
+      cp.basis = [
+        [m[0] * cos - m[4] * sin, m[0] * sin + m[4] * cos, m[8]],
+        [m[1] * cos - m[5] * sin, m[1] * sin + m[5] * cos, m[9]],
+        [m[2] * cos - m[6] * sin, m[2] * sin + m[6] * cos, m[10]],
+      ]
     }
   }
   syncDocument(doc: PcfDocument) {

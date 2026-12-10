@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { createSourceAssetHandler } from '../server/sourceAssetPlugin'
 
-const title = '起源粒子编辑器 · Source Particle Studio'
+const title = 'MeowParticle'
 const smoke = process.argv.includes('--smoke-test')
 // The packaged smoke test checks the native window and HTTP service without rendering a scene.
 if (smoke) {
@@ -186,7 +186,7 @@ async function openEditor() {
   window.on('closed', () => { win = null })
   window.webContents.on('will-prevent-unload', event=>{
     const choice=dialog.showMessageBoxSync(window,{
-      type:'question',buttons:['直接关闭','取消'],defaultId:0,cancelId:1,title:'关闭起源粒子编辑器',
+      type:'question',buttons:['直接关闭','取消'],defaultId:0,cancelId:1,title:'关闭 MeowParticle',
       message:'当前粒子文档有未保存的修改',detail:'确定要放弃未保存修改并关闭编辑器吗？',
     })
     if (choice===0) event.preventDefault()

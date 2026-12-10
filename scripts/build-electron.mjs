@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const require = createRequire(import.meta.url)
 const pkg = require('../package.json')
-const product = '起源粒子编辑器'
+const product = 'MeowParticle'
 const scratch = path.join(root, 'node_modules/.cache/spe-desktop')
 
 async function runtimeZip() {

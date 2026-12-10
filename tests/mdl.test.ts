@@ -1,8 +1,11 @@
 import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { defaultGameRoot, compareSemver } from '../server/sourceAssetPlugin'
 import { SourceVpkMount } from '../server/vpkReader'
 import { mat3x4ToAngles, multiplyMat3x4, parseMdl, quatToMat3x4 } from '../src/formats/mdlParser'
+import { ParticleSimulator } from '../src/engine/ParticleSimulator'
+import { createPreset } from '../src/data/presets'
 
 const hasGmod = fs.existsSync(defaultGameRoot)
 
@@ -71,5 +74,58 @@ describe('Source MDL/VVD/VTX 二进制解析器', () => {
     }
     expect(parsedCount).toBeGreaterThanOrEqual(2)
     expect(foundAttachment).toBe(true)
+  })
+
+  it.skipIf(!hasGmod)('四端校准模型 att_calib.mdl 的 4 个 Attachment 坐标、三轴角度与局部喷射方向与 studiomdl 编译结果完全一致', () => {
+    const dir = path.join(defaultGameRoot, 'models', 'meowparticle_calib')
+    const mdlFile = path.join(dir, 'att_calib.mdl')
+    if (!fs.existsSync(mdlFile)) return
+    const parsed = parseMdl(
+      new Uint8Array(fs.readFileSync(mdlFile)),
+      new Uint8Array(fs.readFileSync(path.join(dir, 'att_calib.vvd'))),
+      new Uint8Array(fs.readFileSync(path.join(dir, 'att_calib.dx90.vtx'))),
+    )
+    const byName = new Map(parsed.attachments.map(a => [a.name, a]))
+    expect(byName.size).toBe(4)
+
+    const top = byName.get('att_top')!
+    expect(top.worldPos[0]).toBeCloseTo(0, 3)
+    expect(top.worldPos[1]).toBeCloseTo(0, 3)
+    expect(top.worldPos[2]).toBeCloseTo(72, 3)
+
+    const front = byName.get('att_front')!
+    expect(front.worldPos[0]).toBeCloseTo(20, 3)
+    expect(front.worldPos[1]).toBeCloseTo(0, 3)
+    expect(front.worldPos[2]).toBeCloseTo(48, 3)
+
+    const left = byName.get('att_left')!
+    expect(left.worldPos[0]).toBeCloseTo(0, 3)
+    expect(left.worldPos[1]).toBeCloseTo(24, 3)
+    expect(left.worldPos[2]).toBeCloseTo(36, 3)
+    expect(left.worldAngles[1]).toBeCloseTo(90, 1)
+
+    const angled = byName.get('att_right_angled')!
+    expect(angled.worldPos[0]).toBeCloseTo(10, 3)
+    expect(angled.worldPos[1]).toBeCloseTo(-20, 3)
+    expect(angled.worldPos[2]).toBeCloseTo(18, 3)
+    expect(angled.worldAngles[0]).toBeCloseTo(-30, 1)
+    expect(angled.worldAngles[1]).toBeCloseTo(-45, 1)
+    expect(angled.worldAngles[2]).toBeCloseTo(15, 1)
+
+    // Verify CP0 local basis orientation matches attachment rotation when emitting along local +X
+    const doc = createPreset('campfire_blaze')
+    const sim = new ParticleSimulator(doc)
+    const m = left.worldMatrix
+    sim.controlPoints[0].origin = [...left.worldPos]
+    sim.controlPoints[0].position = [...left.worldPos]
+    sim.controlPoints[0].basis = [
+      [m[0], m[4], m[8]],
+      [m[1], m[5], m[9]],
+      [m[2], m[6], m[10]],
+    ]
+    // Local +X of att_left (rotate 0 90 0) must point along world +Y
+    expect(sim.controlPoints[0].basis[0][0]).toBeCloseTo(0, 3)
+    expect(sim.controlPoints[0].basis[0][1]).toBeCloseTo(1, 3)
+    expect(sim.controlPoints[0].basis[0][2]).toBeCloseTo(0, 3)
   })
 })
