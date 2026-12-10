@@ -320,7 +320,8 @@ class RenderBatch {
     const minLength = Math.max(0, scalar(p,'min_length',0))
     const maxLength = Math.max(minLength, scalar(p,'max_length',2000))
     const fade = scalar(p,'length_fade_in_time',0)
-    const ratio = scalar(p,'constrain_radius_to_length_ratio',0)
+    const constrainBool = flag(p,'constrain_radius_to_length')
+    const ratio = scalar(p,'constrain_radius_to_length_ratio', constrainBool ? 0.5 : 0)
     for (let i = 0; i < particles.length; i++) {
       const q = particles[i], x = q.position, v = q.velocity
       g.getAttribute('center').setXYZ(i,x[0],x[2],-x[1])
