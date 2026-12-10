@@ -95,7 +95,7 @@ export class SourceVpkMount {
   private readonly index = new Map<string, Entry>()
   private readonly packages: string[] = []
 
-  static async open(gameRoot: string, extensions: readonly string[] = ['pcf', 'vmt', 'vtf']) {
+  static async open(gameRoot: string, extensions: readonly string[] = ['pcf', 'vmt', 'vtf', 'mdl', 'vvd', 'vtx']) {
     const mount = new SourceVpkMount()
     const allowed = new Set(extensions.map(s => s.toLowerCase().replace(/^\./, '')))
     const root = path.resolve(gameRoot)

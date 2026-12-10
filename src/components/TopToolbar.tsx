@@ -1,12 +1,26 @@
-﻿import {useRef,useState} from 'react'
+﻿import {useEffect,useRef,useState} from 'react'
 import {DmxTreeDialog} from './Modals'
-import {FolderOpen,HardDrive,Download,Braces,Undo2,Redo2,Settings2,BookOpen,FolderInput,LibraryBig,ListTree} from 'lucide-react'
+import {UpdateDialog,type UpdateInfo} from './ModelAttachPanel'
+import {FolderOpen,HardDrive,Download,Braces,Undo2,Redo2,Settings2,BookOpen,FolderInput,LibraryBig,ListTree,RefreshCw} from 'lucide-react'
 import {PRESETS,type PresetId} from '../data/presets'
 import {useEditor,ui,preset,imported,history,report,exportPcf} from '../state/editorStore'
 
 export default function TopToolbar(){
   const s=useEditor(),file=useRef<HTMLInputElement>(null),menu=useRef<HTMLDivElement>(null)
   const [tree,setTree]=useState(false)
+  const [updateOpen,setUpdateOpen]=useState(false),[updateLoading,setUpdateLoading]=useState(false),[updateInfo,setUpdateInfo]=useState<UpdateInfo|null>(null)
+  async function checkUpdate(openModal=false){
+    if(openModal)setUpdateOpen(true)
+    setUpdateLoading(true)
+    try{
+      const r=await fetch('/api/app/update-check')
+      const data=await r.json() as UpdateInfo
+      setUpdateInfo(data)
+    }catch(e){
+      setUpdateInfo({currentVersion:'1.1.0',latestVersion:'1.1.0',hasUpdate:false,releaseUrl:'https://github.com/anananlisr/SourceParticleEditor/releases',downloadUrl:'https://github.com/anananlisr/SourceParticleEditor/releases',error:'检查更新失败：'+(e instanceof Error?e.message:String(e))})
+    }finally{setUpdateLoading(false)}
+  }
+  useEffect(()=>{void checkUpdate(false)},[])
   const unavailable=s.desktop===null||s.exporting
   return <header><nav className="editor-toolbar" aria-label="编辑工具栏">
     <span className="filename" title={s.filename}>{s.dirty&&<i className="dirty" aria-label="尚未保存"/>}<span>{s.filename}</span></span>
@@ -28,6 +42,7 @@ export default function TopToolbar(){
       }}>▾</button></div>
     <button className="icon" title={s.detailed?'详细中文说明（已开启）':'详细中文说明（已关闭）'} aria-pressed={s.detailed} onClick={()=>ui({detailed:!s.detailed})}><BookOpen/></button>
     <button className="icon" title="游戏目录" onClick={()=>ui({modal:'config'})}><Settings2/></button>
+    <button className="icon update-btn" title={updateInfo?.hasUpdate?`发现新版本 v${updateInfo.latestVersion}（点击查看）`:'检查更新'} onClick={()=>void checkUpdate(true)}><RefreshCw/>{updateInfo?.hasUpdate&&<i className="update-dot" aria-label="有新版本"/>}</button>
   </nav>
   <div ref={menu} id="export-options" popover="auto" className="export-options">
     <button disabled={unavailable} onClick={()=>{menu.current?.hidePopover();void exportPcf('folder').catch(report)}}>选择文件夹导出…</button>
@@ -35,5 +50,6 @@ export default function TopToolbar(){
     <button onClick={()=>{menu.current?.hidePopover();ui({modal:'export'})}}>写入游戏或已配置目录…</button>
   </div>
   {tree&&<DmxTreeDialog doc={s.doc} onClose={()=>setTree(false)}/>}
+  {updateOpen&&<UpdateDialog info={updateInfo} loading={updateLoading} onRefresh={()=>void checkUpdate(true)} onClose={()=>setUpdateOpen(false)}/>}
   <input hidden type="file" accept=".pcf" ref={file} onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(f)try{imported(await f.arrayBuffer(),f.name)}catch(err){report(err)}}}/></header>
 }

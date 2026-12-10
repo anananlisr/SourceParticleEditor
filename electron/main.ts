@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
 import { promises as fs } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
@@ -98,6 +98,16 @@ async function desktopRequest(req: IncomingMessage, res: ServerResponse) {
   if (url.pathname === '/api/desktop/pick-folder') {
     const folder = await chooseExportDir(owner)
     return reply(200,{canceled:!folder,path:folder ?? null})
+  }
+  if (url.pathname === '/api/desktop/open-external') {
+    const chunks: Buffer[] = []
+    for await (const c of req) chunks.push(c)
+    let target = ''
+    try { target = String(JSON.parse(Buffer.concat(chunks).toString('utf8')).url ?? '') } catch {}
+    if (!/^https:\/\/(?:(?:hk\.)?gh-proxy\.com\/https:\/\/)?(?:github\.com\/anananlisr\/SourceParticleEditor|objects\.githubusercontent\.com)\b/i.test(target))
+      return reply(400,{error:'不支持的外部链接'})
+    await shell.openExternal(target)
+    return reply(200,{ok:true})
   }
   if (url.pathname !== '/api/desktop/export-pcf') return reply(404,{error:'接口不存在'})
   const name = url.searchParams.get('name') ?? '', mode = url.searchParams.get('mode') ?? 'save'

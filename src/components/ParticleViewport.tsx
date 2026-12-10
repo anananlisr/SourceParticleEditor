@@ -3,6 +3,7 @@ import {Axis3D,Box,Focus,Grid2X2,Orbit,Pause,Play,Repeat,RotateCcw,Scan,SkipForw
 import {ParticleViewportEngine,type BackgroundMode,type ViewportStats,type ScaleReference} from '../engine/ParticleViewportEngine'
 import type {ControlPointMode,Vec3} from '../engine/ParticleSimulator'
 import {attach,current,useEditor} from '../state/editorStore'
+import ModelAttachPanel from './ModelAttachPanel'
 
 const motion:Record<ControlPointMode,string>={static:'静止',orbit:'圆周轨道',figure8:'8 字形',bounce:'往复'}
 const backgrounds:Record<BackgroundMode,string>={meowtoon:'蓝灰渐变',dark:'纯黑',neutral:'中性灰',checker:'棋盘格'}
@@ -22,6 +23,7 @@ export default function ParticleViewport(){
   const [coords,setCoords]=useState<[Vec3,Vec3]>([[0,0,0],[0,0,0]])
   const [reference,setReference]=useState<ScaleReference>('none')
   const [showCamera,setShowCamera]=useState(false),[poseText,setPoseText]=useState(''),[cameraMessage,setCameraMessage]=useState('')
+  const [showModel,setShowModel]=useState(false)
   useLayoutEffect(()=>{
     const s=current()
     setError('')
@@ -107,8 +109,10 @@ export default function ParticleViewport(){
       <label>参考比例 <select aria-label="参考比例" value={reference} onChange={e=>setReference(e.target.value as ScaleReference)}>
         <option value="none">无</option><option value="human">人物比例 (72 HU)</option><option value="cube">标准方块 (64 HU)</option>
       </select></label>
+      <button aria-expanded={showModel} aria-pressed={showModel} onClick={()=>setShowModel(!showModel)}>MDL 模型与吸附</button>
       <button aria-expanded={showCamera} onClick={()=>setShowCamera(!showCamera)}>相机微调</button>
     </div>{showCoordinates&&<div className="coordinates">{coords.map((xyz,p)=><fieldset key={p}><legend>CP{p}</legend>{['X 前','Y 左','Z 上'].map((axis,i)=><label key={axis}>{axis}<input type="number" value={xyz[i]} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))coordinate(p as 0|1,i,n)}}/></label>)}</fieldset>)}</div>}</div>
+    {showModel&&<ModelAttachPanel engine={engine.current}/>}
     {showCamera&&<div className="transport">
       <div className="playbar"><span>相机 XYZ（HU） {stats?.camera.position.map(n=>n.toFixed(1)).join(' / ')??'—'} · FOV {stats?.camera.fov.toFixed(1)??'—'}°</span>
         <button onClick={copyCamera}>复制相机</button><button disabled={!poseText.trim()} onClick={applyCamera}>应用相机</button>

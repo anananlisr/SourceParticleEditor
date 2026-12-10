@@ -69,7 +69,7 @@ async function readDirectory(file: string) {
       const key = normalize(await reader.string())
       const length = Number((await reader.take(12)).readBigUInt64LE()) // uint64 length + CRC32
       if (length > size - bodySize) throw Error('GMA 数据长度超出文件边界')
-      if (/^(particles\/.+\.pcf|materials\/.+\.(vmt|vtf))$/.test(key)
+      if (/^(particles\/.+\.pcf|materials\/.+\.(vmt|vtf)|models\/.+\.(mdl|vvd|vtx))$/.test(key)
         && !key.split('/').some(part => !part || part === '.' || part === '..'))
         entries.push({path:key, offset:bodySize, size:length})
       bodySize += length

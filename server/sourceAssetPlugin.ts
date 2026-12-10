@@ -8,6 +8,83 @@ import { LibraryError, ParticleLibrary } from './particleLibrary'
 import { SourceVpkMount } from './vpkReader'
 import { SourceGmaMount } from './gmaReader'
 
+export const APP_VERSION = '1.1.0'
+const UPDATE_REPO = 'anananlisr/SourceParticleEditor'
+const UPDATE_SOURCES = [
+  { name: 'GitHub', url: `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, prefix: '' },
+  { name: 'gh-proxy', url: `https://gh-proxy.com/https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, prefix: 'https://gh-proxy.com/' },
+  { name: 'hk.gh-proxy', url: `https://hk.gh-proxy.com/https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, prefix: 'https://hk.gh-proxy.com/' },
+]
+
+export function compareSemver(a: string, b: string): number {
+  const pa = a.replace(/^v/i, '').split('.').map(n => Number.parseInt(n, 10) || 0)
+  const pb = b.replace(/^v/i, '').split('.').map(n => Number.parseInt(n, 10) || 0)
+  for (let i = 0; i < 3; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (diff !== 0) return diff > 0 ? 1 : -1
+  }
+  return 0
+}
+
+async function checkForUpdates() {
+  const releaseFallback = `https://github.com/${UPDATE_REPO}/releases`
+  for (const src of UPDATE_SOURCES) {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 6000)
+      const res = await fetch(src.url, {
+        signal: controller.signal,
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'SourceParticleEditor' },
+      })
+      clearTimeout(timer)
+      if (!res.ok) continue
+      const data = (await res.json()) as {
+        tag_name?: string; name?: string; body?: string; html_url?: string; published_at?: string;
+        draft?: boolean; prerelease?: boolean; assets?: { name: string; browser_download_url: string }[]
+      }
+      if (!data.tag_name || data.draft || data.prerelease) continue
+      const latestVersion = data.tag_name.replace(/^v/i, '')
+      const exeAsset = (data.assets ?? []).find(a => /\.exe$/i.test(a.name))
+      const rawDl = exeAsset?.browser_download_url ?? data.html_url ?? releaseFallback
+      const downloadUrl = src.prefix && rawDl.startsWith('https://github.com/') ? src.prefix + rawDl : rawDl
+      return {
+        currentVersion: APP_VERSION,
+        latestVersion,
+        hasUpdate: compareSemver(latestVersion, APP_VERSION) > 0,
+        releaseName: data.name || data.tag_name,
+        notes: data.body || '',
+        releaseUrl: data.html_url || releaseFallback,
+        downloadUrl,
+        publishedAt: data.published_at || '',
+        source: src.name,
+      }
+    } catch { /* try next mirror */ }
+  }
+  return {
+    currentVersion: APP_VERSION,
+    latestVersion: APP_VERSION,
+    hasUpdate: false,
+    releaseUrl: releaseFallback,
+    downloadUrl: releaseFallback,
+    error: '无法连接 GitHub 检查更新，请检查网络后重试或直接打开发布页。',
+  }
+}
+
+async function listModels(root: string, mounts: Mounts, q = '', limit = 200) {
+  const rows = new Map<string, AssetRow>()
+  const disk = await scan(root, 'models', /\.mdl$/i, q, limit)
+  for (const item of disk) rows.set(item.path, { ...item, source: 'disk' })
+  for (const file of mounts.vpk.listFiles('mdl', 'models/')) {
+    if (rows.size >= limit) break
+    if ((!q || file.path.includes(q)) && !rows.has(file.path)) rows.set(file.path, file)
+  }
+  for (const file of mounts.gma.files('mdl', 'models/', q)) {
+    if (rows.size >= limit) break
+    if (!rows.has(file.path)) rows.set(file.path, file)
+  }
+  return { items: [...rows.values()], total: rows.size }
+}
+
 export const defaultGameRoot = 'F:\\SteamLibrary\\steamapps\\common\\GarrysMod\\garrysmod'
 interface Config { gameRoot: string; exportDir: string | null }
 class HttpError extends Error {
@@ -218,6 +295,10 @@ export function createSourceAssetHandler({libraryRoot, ...initial}: Partial<Conf
     const url = new URL(req.url!, 'http://localhost')
     res.setHeader('Cache-Control','no-store')
     res.setHeader('X-Content-Type-Options','nosniff')
+    if (url.pathname === '/api/app/update-check') {
+      if (req.method !== 'GET') throw new HttpError(405, 'Unsupported method')
+      return json(res, await checkForUpdates())
+    }
     if (url.pathname.startsWith('/api/library/')) return handleLibrary(req,res,url)
     const route = url.pathname.slice('/api/source/'.length)
     const get = req.method === 'GET'
@@ -268,6 +349,32 @@ export function createSourceAssetHandler({libraryRoot, ...initial}: Partial<Conf
     }
     if (!get) throw new HttpError(405, 'Read-only endpoint')
     const mount = await mounted(state)
+    if (route === 'models') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase()
+      const limit = Math.min(500, Math.max(10, Number(url.searchParams.get('limit')) || 200))
+      return json(res, await listModels(root, mount, q, limit))
+    }
+    if (route === 'model') {
+      const name = extension(assetName(url.searchParams.get('path'), 'models'), '.mdl')
+      const mdl = await lookup(root, mount, 'models', name) ?? missing(name)
+      const stem = name.slice(0, -4)
+      const vvd = await lookup(root, mount, 'models', stem + '.vvd')
+      let vtx: { buffer: Buffer; origin: string } | undefined
+      let vtxName = ''
+      for (const suffix of ['.dx90.vtx', '.dx80.vtx', '.sw.vtx']) {
+        vtx = await lookup(root, mount, 'models', stem + suffix)
+        if (vtx) { vtxName = stem + suffix; break }
+      }
+      setOrigin(res, mdl.origin)
+      return json(res, {
+        path: 'models/' + name,
+        source: mdl.origin,
+        mdlBase64: mdl.buffer.toString('base64'),
+        vvdBase64: vvd?.buffer.toString('base64') ?? null,
+        vtxBase64: vtx?.buffer.toString('base64') ?? null,
+        vtxName: vtxName || null,
+      })
+    }
     if (route === 'materials') {
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
       return json(res, await listAssets(root, mount, false, q))
@@ -296,7 +403,7 @@ export function createSourceAssetHandler({libraryRoot, ...initial}: Partial<Conf
     throw new HttpError(404, 'Unknown Source asset endpoint')
   }
   return (req: IncomingMessage, res: ServerResponse): boolean => {
-    if (!req.url?.startsWith('/api/source/') && !req.url?.startsWith('/api/library/')) return false
+    if (!req.url?.startsWith('/api/source/') && !req.url?.startsWith('/api/library/') && !req.url?.startsWith('/api/app/')) return false
     void handle(req, res).catch((err: unknown) => {
       if (req.url?.startsWith('/api/library/') && !(err instanceof LibraryError || err instanceof HttpError)) {
         const missing=hasCode(err,'ENOENT'), conflict=hasCode(err,'EEXIST')

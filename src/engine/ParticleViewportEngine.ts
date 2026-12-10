@@ -1,12 +1,36 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Attributes, ParticleOperatorNode, ParticleSystemDef, PcfDocument } from '../types/pcf'
-import { ParticleSimulator } from './ParticleSimulator'
+import type { ParsedMdl } from '../formats/mdlParser'
+import { ParticleSimulator, type Vec3 } from './ParticleSimulator'
 import { TextureManager } from './textureManager'
 import { sampleVtfSheet, type VtfSheetData } from '../formats/vtfDecoder'
 
 export type BackgroundMode = 'meowtoon' | 'dark' | 'neutral' | 'checker'
 export type ScaleReference = 'none' | 'human' | 'cube'
+export interface ModelCpBinding {
+  id: string
+  cp: number
+  kind: 'attachment' | 'bone'
+  name: string
+  offset: Vec3
+}
+export interface ModelPreviewOptions {
+  scale: number
+  offset: Vec3
+  yawDeg: number
+  showBones: boolean
+  showAttachments: boolean
+  wireframe: boolean
+  highlightKind?: 'attachment' | 'bone'
+  highlightName?: string
+}
+export interface ResolvedModelMaterial {
+  index: number
+  name: string
+  matchedPath: string | null
+  status: string
+}
 export interface CameraPose { position: [number,number,number]; target: [number,number,number]; fov: number }
 export interface ViewportStats {
   activeParticles: number
@@ -478,6 +502,19 @@ export class ParticleViewportEngine {
   private readonly markerShape = new THREE.SphereGeometry(1.7,12,8)
   private readonly markerPaint = new THREE.MeshBasicMaterial({ color: 0xffc568, wireframe: true })
   private readonly boxes = new THREE.Group()
+  private readonly modelRoot = new THREE.Group()
+  private readonly modelMeshGroup = new THREE.Group()
+  private readonly modelBoneGroup = new THREE.Group()
+  private readonly modelAttGroup = new THREE.Group()
+  private readonly lights = [
+    new THREE.HemisphereLight(0xeef6ff, 0x2a3342, 1.35),
+    new THREE.DirectionalLight(0xffffff, 1.15),
+    new THREE.DirectionalLight(0x88b4e8, 0.55),
+  ] as const
+  private loadedMdl: ParsedMdl | null = null
+  private modelOptions: ModelPreviewOptions = { scale: 1, offset: [0, 0, 0], yawDeg: 0, showBones: false, showAttachments: true, wireframe: false }
+  private modelBindings: ModelCpBinding[] = []
+  private modelLoadToken = 0
   private readonly observer: ResizeObserver
   private previousTime?: number
   private sampleTime = 0
@@ -500,7 +537,10 @@ export class ParticleViewportEngine {
     this.axes.rotation.x = -Math.PI/2
     for (let i = 0; i < 8; i++) this.markers.add(new THREE.Mesh(this.markerShape,this.markerPaint))
     this.boxes.visible = false
-    this.scene.add(this.grid,this.axes,this.markers,this.boxes,this.references.human,this.references.cube)
+    this.lights[1].position.set(140, 220, 160)
+    this.lights[2].position.set(-140, 90, -140)
+    this.modelRoot.add(this.modelMeshGroup, this.modelBoneGroup, this.modelAttGroup)
+    this.scene.add(this.grid,this.axes,this.markers,this.boxes,this.references.human,this.references.cube,this.modelRoot,...this.lights)
     const resize = () => {
       const width = Math.max(1,container.clientWidth), height = Math.max(1,container.clientHeight)
       this.camera.aspect = width / height
@@ -546,6 +586,180 @@ export class ParticleViewportEngine {
   setAxesVisible(value: boolean) { this.axes.visible = value }
   setBoundsVisible(value: boolean) { this.boxes.visible = value }
   setControlPointsVisible(value: boolean) { this.markers.visible = value }
+  private clearGroup(group: THREE.Group) {
+    while (group.children.length) {
+      const child = group.children[0]
+      group.remove(child)
+      const obj = child as THREE.Mesh | THREE.LineSegments | THREE.Points
+      obj.geometry?.dispose()
+      const mat = obj.material
+      if (Array.isArray(mat)) mat.forEach(m => m.dispose())
+      else mat?.dispose()
+    }
+  }
+  setModel(mdl: ParsedMdl | null, onMaterials?: (items: ResolvedModelMaterial[]) => void) {
+    this.modelLoadToken++
+    const token = this.modelLoadToken
+    this.loadedMdl = mdl
+    this.clearGroup(this.modelMeshGroup)
+    this.clearGroup(this.modelBoneGroup)
+    this.clearGroup(this.modelAttGroup)
+    if (!mdl) { onMaterials?.([]); return }
+
+    const matMap = new Map<number, THREE.MeshStandardMaterial>()
+    for (const sub of mdl.meshes) {
+      const geo = new THREE.BufferGeometry()
+      const nVerts = sub.positions.length / 3
+      const pos = new Float32Array(sub.positions.length)
+      const norm = new Float32Array(sub.normals.length)
+      const uv = new Float32Array(sub.uvs.length)
+      for (let i = 0; i < nVerts; i++) {
+        pos[i * 3] = sub.positions[i * 3]
+        pos[i * 3 + 1] = sub.positions[i * 3 + 2]
+        pos[i * 3 + 2] = -sub.positions[i * 3 + 1]
+        norm[i * 3] = sub.normals[i * 3]
+        norm[i * 3 + 1] = sub.normals[i * 3 + 2]
+        norm[i * 3 + 2] = -sub.normals[i * 3 + 1]
+        uv[i * 2] = sub.uvs[i * 2]
+        uv[i * 2 + 1] = 1 - sub.uvs[i * 2 + 1]
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+      geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3))
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+      geo.setIndex(new THREE.BufferAttribute(sub.indices, 1))
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xcbd4e0, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide, wireframe: this.modelOptions.wireframe,
+      })
+      matMap.set(sub.materialIndex, mat)
+      this.modelMeshGroup.add(new THREE.Mesh(geo, mat))
+    }
+
+    if (mdl.bones.length > 0) {
+      const segs: number[] = []
+      for (const bone of mdl.bones) {
+        if (bone.parent >= 0 && bone.parent < mdl.bones.length) {
+          const p = mdl.bones[bone.parent].worldPos
+          const c = bone.worldPos
+          segs.push(p[0], p[2], -p[1], c[0], c[2], -c[1])
+        }
+      }
+      if (segs.length) {
+        const g = new THREE.BufferGeometry()
+        g.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3))
+        const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x73b8ff, depthTest: false, transparent: true, opacity: 0.75 }))
+        lines.renderOrder = 2
+        this.modelBoneGroup.add(lines)
+      }
+    }
+
+    this.rebuildAttachmentMarkers()
+    this.applyModelTransform()
+
+    const resolved: ResolvedModelMaterial[] = mdl.materials.map(slot => ({
+      index: slot.index, name: slot.name, matchedPath: null, status: '加载中…',
+    }))
+    onMaterials?.([...resolved])
+    void Promise.all(mdl.materials.map(async (slot, idx) => {
+      for (const cand of slot.candidates) {
+        const surface = await this.textures.load(cand)
+        if (this.dead || this.modelLoadToken !== token) return
+        if (surface.status.startsWith('VTF') || surface.status.startsWith('本地')) {
+          const mat = matMap.get(slot.index)
+          if (mat) {
+            mat.map = surface.texture
+            mat.color.setHex(0xffffff)
+            mat.transparent = Boolean(surface.material?.translucent)
+            mat.alphaTest = surface.material?.alphaTest ? 0.5 : 0
+            mat.needsUpdate = true
+          }
+          resolved[idx] = { index: slot.index, name: slot.name, matchedPath: cand, status: surface.status }
+          onMaterials?.([...resolved])
+          return
+        }
+      }
+      resolved[idx] = { index: slot.index, name: slot.name, matchedPath: slot.candidates[0] ?? null, status: '未找到贴图（灰模）' }
+      onMaterials?.([...resolved])
+    }))
+  }
+  private rebuildAttachmentMarkers() {
+    this.clearGroup(this.modelAttGroup)
+    const mdl = this.loadedMdl
+    if (!mdl) return
+    for (const att of mdl.attachments) {
+      const highlighted = this.modelOptions.highlightKind === 'attachment' && this.modelOptions.highlightName === att.name
+      const size = highlighted ? 4.5 : 2.5
+      const m = att.worldMatrix
+      const o = att.worldPos
+      const verts = new Float32Array([
+        o[0], o[2], -o[1], o[0] + m[0] * size, o[2] + m[8] * size, -(o[1] + m[4] * size),
+        o[0], o[2], -o[1], o[0] + m[1] * size, o[2] + m[9] * size, -(o[1] + m[5] * size),
+        o[0], o[2], -o[1], o[0] + m[2] * size, o[2] + m[10] * size, -(o[1] + m[6] * size),
+      ])
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.BufferAttribute(verts, 3))
+      const line = new THREE.LineSegments(g, new THREE.LineBasicMaterial({
+        color: highlighted ? 0xffb347 : 0x5eead4, depthTest: false, transparent: true, opacity: highlighted ? 1 : 0.85,
+      }))
+      line.renderOrder = 3
+      this.modelAttGroup.add(line)
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(highlighted ? 1.1 : 0.6, 8, 6),
+        new THREE.MeshBasicMaterial({ color: highlighted ? 0xffb347 : 0x5eead4, depthTest: false }),
+      )
+      dot.position.set(o[0], o[2], -o[1])
+      dot.renderOrder = 3
+      this.modelAttGroup.add(dot)
+    }
+  }
+  setModelOptions(patch: Partial<ModelPreviewOptions>) {
+    const prevHighlight = `${this.modelOptions.highlightKind}:${this.modelOptions.highlightName}`
+    this.modelOptions = { ...this.modelOptions, ...patch }
+    this.applyModelTransform()
+    if (prevHighlight !== `${this.modelOptions.highlightKind}:${this.modelOptions.highlightName}`) {
+      this.rebuildAttachmentMarkers()
+    }
+  }
+  setModelBindings(bindings: ModelCpBinding[]) {
+    this.modelBindings = bindings
+    this.syncModelBindings()
+  }
+  private applyModelTransform() {
+    this.modelRoot.scale.setScalar(this.modelOptions.scale)
+    this.modelRoot.rotation.set(0, THREE.MathUtils.degToRad(this.modelOptions.yawDeg), 0)
+    sourceVector(this.modelRoot.position, this.modelOptions.offset)
+    this.modelBoneGroup.visible = this.modelOptions.showBones
+    this.modelAttGroup.visible = this.modelOptions.showAttachments
+    for (const child of this.modelMeshGroup.children) {
+      const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial
+      if (m) m.wireframe = this.modelOptions.wireframe
+    }
+  }
+  private syncModelBindings() {
+    const mdl = this.loadedMdl
+    if (!mdl || !this.modelBindings.length) return
+    const rad = THREE.MathUtils.degToRad(this.modelOptions.yawDeg)
+    const cos = Math.cos(rad), sin = Math.sin(rad)
+    const sc = this.modelOptions.scale
+    const off = this.modelOptions.offset
+    for (const b of this.modelBindings) {
+      if (b.cp < 0 || b.cp >= this.simulator.controlPoints.length) continue
+      const target = b.kind === 'attachment'
+        ? mdl.attachments.find(a => a.name === b.name)
+        : mdl.bones.find(bone => bone.name === b.name)
+      if (!target) continue
+      const m = target.worldMatrix
+      const [ox, oy, oz] = b.offset
+      const lx = m[0] * ox + m[1] * oy + m[2] * oz + m[3]
+      const ly = m[4] * ox + m[5] * oy + m[6] * oz + m[7]
+      const lz = m[8] * ox + m[9] * oy + m[10] * oz + m[11]
+      const wx = (lx * cos - ly * sin) * sc + off[0]
+      const wy = (lx * sin + ly * cos) * sc + off[1]
+      const wz = lz * sc + off[2]
+      const cp = this.simulator.controlPoints[b.cp]
+      cp.origin[0] = wx; cp.origin[1] = wy; cp.origin[2] = wz
+      cp.position[0] = wx; cp.position[1] = wy; cp.position[2] = wz
+    }
+  }
   syncDocument(doc: PcfDocument) {
     this.simulator.syncDocument(doc)
     this.frameCountSources.clear()
@@ -613,7 +827,10 @@ export class ParticleViewportEngine {
     }
     // A short burst can expire during the first disk lookup. Start its clock
     // when its material and sequence durations are available for the first spawn.
-    if (readyToStart) this.simulator.update(dt)
+    if (readyToStart) {
+      this.syncModelBindings()
+      this.simulator.update(dt)
+    }
     if (this.markers.visible) this.simulator.controlPoints.forEach((point,i) =>
       sourceVector(this.markers.children[i].position,point.position))
     const systems = this.simulator.instances
@@ -700,6 +917,9 @@ export class ParticleViewportEngine {
     this.grid.dispose()
     this.axes.dispose()
     for (const box of this.boxes.children) (box as THREE.Box3Helper).dispose()
+    this.clearGroup(this.modelMeshGroup)
+    this.clearGroup(this.modelBoneGroup)
+    this.clearGroup(this.modelAttGroup)
     this.markerShape.dispose()
     this.markerPaint.dispose()
     this.textures.dispose()
