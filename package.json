@@ -1,0 +1,35 @@
+{
+  "name": "source-particle-editor",
+  "version": "0.1.0",
+  "description": "起源粒子编辑器 · Source Particle Studio",
+  "main": "dist-electron/main.cjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:electron": "npm run build && tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler electron/main.ts && node scripts/build-electron.mjs",
+    "pack:exe": "npm run build:electron && node scripts/build-electron.mjs --pack",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.180.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "44.3.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.25.12",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.0",
+    "vitest": "^3.2.4"
+  }
+}
