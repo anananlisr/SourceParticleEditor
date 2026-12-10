@@ -107,6 +107,12 @@ main { display: grid; grid-template-columns: clamp(216px,19vw,280px) minmax(0,1f
 .node-actions { flex: none; display: flex; padding-right: 2px; opacity: .55; }
 .node:focus-within .node-actions,.node:hover .node-actions { opacity: 1; }
 .node-actions .mini { min-width: 17px; padding: 1px; }
+.sys-search { margin: 0 0 7px; }
+.back-parent { width: 100%; justify-content: flex-start; margin-bottom: 6px; padding: 5px 8px; font-size: 12px; background: var(--blue-panel); border-color: var(--blue-line); color: #cde2fc; }
+.back-parent span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-child { flex: none; color: #7bb9ff; background: rgba(49, 142, 247, .14); border-color: rgba(65, 117, 174, .65); margin-right: 2px; }
+.jump-child:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.jump-child-btn { width: 100%; margin-top: 8px; }
 button.dot { width: 10px; min-width: 10px; height: 10px; min-height: 10px; padding: 0; border-radius: 5px; background: #55555f; border-color: #777781; }
 button.dot.on { background: var(--green); border-color: var(--green); }
 .preview { display: flex; flex-direction: column; gap: 8px; padding: 8px; }

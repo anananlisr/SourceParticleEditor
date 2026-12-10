@@ -1,7 +1,7 @@
 import {useState} from 'react'
-import {BookOpen,ChevronDown,RotateCcw,Search,SlidersHorizontal} from 'lucide-react'
+import {ArrowUpRight,BookOpen,ChevronDown,RotateCcw,Search,SlidersHorizontal} from 'lucide-react'
 import {getNativeFunctionName,getNativeParamKey,getOperatorSpec,getParamSpec,PIPELINE_META,SYSTEM_PROPERTY_SPECS,type ParamSpec} from '../data/sourceParticleCatalog'
-import {parameter,system,useEditor} from '../state/editorStore'
+import {parameter,select,system,useEditor} from '../state/editorStore'
 import type {Attributes,DmxValue,ParticleChild} from '../types/pcf'
 import ParamControl from './ParamControl'
 
@@ -30,6 +30,7 @@ export default function InspectorPanel(){
   const pipeline=target==='system'?undefined:target.pipeline
   const node=target==='system'?undefined:sys[target.pipeline].find(n=>n.id===target.nodeId)
   const child=pipeline==='children'?node as ParticleChild:undefined
+  const childTarget=child?s.doc.systems.find(x=>x.id===child.childRef):undefined
   const fn=node?.functionName??''
   const op=node&&pipeline&&pipeline!=='children'?getOperatorSpec(fn,pipeline):undefined
   const meta=pipeline?PIPELINE_META[pipeline]:undefined
@@ -59,7 +60,8 @@ export default function InspectorPanel(){
     <div className="inspector-body" key={node?.id??'system'}>
       <article className="principle"><div><BookOpen/><span>{meta?.label??'粒子系统'}</span></div><h3>{title}</h3><code>{english}</code>
       <p>{child?'引用当前文档内另一套粒子系统，分别配置延时和触发时机。':op?.summary??'设定粒子容量、默认外观和包围范围，为后续七条管线提供系统级属性。'}</p>
-      {meta&&<small>{meta.stageHint}</small>}</article>
+      {meta&&<small>{meta.stageHint}</small>}
+      {childTarget&&<button className="primary jump-child-btn" onClick={()=>select(childTarget.id)}><ArrowUpRight/>跳转到子系统：{childTarget.name}</button>}</article>
       {[...groups].map(([name,rows])=><details className="param-group" key={name+':'+Boolean(query.trim())} open>
         <summary><ChevronDown/>{name}<small>{rows.length}</small></summary>
         {rows.map(({key,spec,value,native})=>{
