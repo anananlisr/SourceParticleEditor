@@ -298,3 +298,47 @@ footer[data-error=true] svg:first-child { color: var(--danger); }
 .mdl-mat-row code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9fc7f5; }
 .mdl-mat-row small { flex: none; color: var(--dim); }
 .model-status { font-size: 11.5px; color: var(--muted); }
+
+/* PET-style 3-quadrant resizable workspace + particle thumbnail browser */
+body.resizing { user-select: none; }
+body.resizing-col, body.resizing-col * { cursor: col-resize !important; }
+body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
+
+.pet-workspace { display: grid; gap: 0; padding: 6px 8px 0; min-height: 0; height: 100%; overflow: hidden; }
+.pet-left { display: grid; gap: 0; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+.pet-bottom { display: grid; gap: 0; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+.pet-pipeline { min-width: 0; min-height: 0; height: 100%; overflow: auto; }
+
+.splitter { position: relative; flex: none; z-index: 4; background: transparent; transition: background .14s ease; }
+.splitter::after { content: ""; position: absolute; border-radius: 3px; background: rgba(137, 137, 150, .25); transition: background .14s ease; }
+.splitter-col { cursor: col-resize; width: 6px; }
+.splitter-col::after { top: 20%; bottom: 20%; left: 2px; width: 2px; }
+.splitter-row { cursor: row-resize; height: 6px; }
+.splitter-row::after { left: 20%; right: 20%; top: 2px; height: 2px; }
+.splitter:hover::after, body.resizing .splitter:active::after { background: var(--accent); }
+
+.pet-browser { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); padding: 7px 8px; overflow: hidden; }
+.pet-browser-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; flex: none; }
+.library-segments.compact { margin: 0; min-width: 158px; }
+.library-segments.compact button { padding: 3px 8px; min-height: 26px; font-size: 12px; gap: 4px; }
+.library-segments.compact small { background: var(--bg); color: var(--muted); border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
+.thumb-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 6px; background: var(--input); border: 1px solid var(--line); white-space: nowrap; }
+.thumb-toggle input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); }
+.inline-search { flex: 1; min-width: 110px; margin: 0; }
+.inline-search input { min-height: 27px; padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
+.inline-search svg { top: 6px; width: 14px; height: 14px; }
+.browser-actions { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.pet-browser-body { flex: 1; min-height: 0; overflow: auto; padding-right: 2px; }
+
+.thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 7px; }
+.system-list-flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 5px; }
+.thumb-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; border-radius: 8px; background: #1f2228; border: 1px solid var(--line); transition: border-color .14s ease, box-shadow .14s ease, transform .1s ease; }
+.thumb-card:hover { border-color: var(--hover); }
+.thumb-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(49, 142, 247, .28); }
+.thumb-stage { position: relative; width: 100%; aspect-ratio: 16 / 10; background: linear-gradient(180deg, #253341 0%, #1d2732 100%); overflow: hidden; }
+.thumb-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-placeholder { width: 100%; height: 100%; display: grid; place-items: center; color: var(--dim); opacity: .5; }
+.thumb-badge { position: absolute; left: 5px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(20, 22, 27, .82); color: var(--muted); font-size: 10px; }
+.thumb-label { padding: 5px 7px; background: var(--input); border-top: 1px solid rgba(70, 70, 78, .65); }
+.thumb-card.selected .thumb-label { background: var(--blue-panel); }
+.thumb-label b { display: block; font-size: 11.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
