@@ -50,7 +50,7 @@ type Surface = ReturnType<TextureManager['fallback']>
 type Particle = ParticleSimulator['instances'][number]['particles'][number]
 
 const backgrounds = {
-  meowtoon: 'linear-gradient(#2B3C4D, #243240)',
+  meowtoon: 'radial-gradient(circle at 50% 42%, #3E3E3E 0%, #2D2D2D 100%)',
   dark: '#0B0D11',
   neutral: '#3A3D45',
   checker: 'repeating-conic-gradient(#42464d 0 25%, #30343a 0 50%) 0 0 / 24px 24px',
@@ -497,7 +497,7 @@ export class ParticleViewportEngine {
   private readonly frameCountSources = new Map<string,Surface>()
   private renderParams = new WeakMap<ParticleOperatorNode,Attributes>()
   private readonly references = {human:makeScaleReference(true),cube:makeScaleReference(false)}
-  private readonly grid = new THREE.GridHelper(512,32,0x698798,0x47545d)
+  private readonly grid = new THREE.GridHelper(512,32,0x585858,0x454545)
   private readonly axes = new THREE.AxesHelper(40)
   private readonly markers = new THREE.Group()
   private readonly markerShape = new THREE.SphereGeometry(1.7,12,8)

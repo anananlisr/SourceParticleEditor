@@ -42,7 +42,7 @@ class ThumbnailRenderer {
   constructor() {
     this.scene = new THREE.Scene()
     this.camera = new THREE.PerspectiveCamera(44, THUMB_W / THUMB_H, 0.5, 4000)
-    const grid = new THREE.GridHelper(180, 12, 0x5c7587, 0x39444d)
+    const grid = new THREE.GridHelper(180, 12, 0x565656, 0x434343)
     const axes = new THREE.AxesHelper(22)
     axes.rotation.x = -Math.PI / 2
     this.scene.add(grid, axes)
@@ -56,7 +56,7 @@ class ThumbnailRenderer {
       canvas.height = THUMB_H
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
       this.renderer.setSize(THUMB_W, THUMB_H, false)
-      this.renderer.setClearColor(0x1f2832, 1)
+      this.renderer.setClearColor(0x323232, 1)
       return this.renderer
     } catch {
       return null

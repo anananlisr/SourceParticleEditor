@@ -178,7 +178,7 @@ async function openEditor() {
   if (diag) await fs.writeFile(diag, JSON.stringify({ stage:'listening', origin, libraryRoot, pid:process.pid }))
   Menu.setApplicationMenu(null)
   const window = win = new BrowserWindow({
-    width:1440, height:880, minWidth:1100, minHeight:680, title, show:false, backgroundColor:'#1D1D21',
+    width:1440, height:880, minWidth:1100, minHeight:680, title, show:false, backgroundColor:'#181818',
     icon:path.join(app.getAppPath(), 'build', 'icon.ico'),
     webPreferences:{ nodeIntegration:false, contextIsolation:true, sandbox:true },
   })

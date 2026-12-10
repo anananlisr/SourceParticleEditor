@@ -6,7 +6,7 @@ import {attach,current,useEditor} from '../state/editorStore'
 import ModelAttachPanel from './ModelAttachPanel'
 
 const motion:Record<ControlPointMode,string>={static:'静止',orbit:'圆周轨道',figure8:'8 字形',bounce:'往复'}
-const backgrounds:Record<BackgroundMode,string>={meowtoon:'蓝灰渐变',dark:'纯黑',neutral:'中性灰',checker:'棋盘格'}
+const backgrounds:Record<BackgroundMode,string>={meowtoon:'Blender 炭灰',dark:'纯黑',neutral:'中性灰',checker:'棋盘格'}
 const guides=[['网格',Grid2X2,'setGridVisible',true],['坐标轴',Axis3D,'setAxesVisible',true],
   ['包围盒',Box,'setBoundsVisible',false],['控制点标记',Crosshair,'setControlPointsVisible',false],
   ['自动旋转',Orbit,'setAutoRotate',false]] as const
