@@ -382,3 +382,129 @@ summary { min-height: 28px; padding: 4px 8px; background: #383838; }
 header { background: var(--header); border-bottom-color: #121212; }
 .editor-toolbar, footer { padding: 4px 8px; gap: 5px; }
 footer { background: #1D1D1D; border-top-color: #121212; font-size: 11.5px; }
+
+/* Stitch taste-design × Blender 5.x precision polish (v1.2.2) */
+:root {
+  --bg: #161616;
+  --header: #1C1C1C;
+  --panel: #2E2E2E;
+  --subpanel: #252525;
+  --input: #474747;
+  --field: #1B1B1B;
+  --line: #3A3A3A;
+  --text: #ECECEC;
+  --muted: #B4B4B4;
+  --dim: #848484;
+  --accent: #4772B3;
+  --accent-hover: #5680C2;
+  --accent-down: #3B629D;
+  --blue-panel: #252E3B;
+  --blue-line: #4772B3;
+}
+h2, h3 { letter-spacing: -0.015em; }
+button {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 1px rgba(0, 0, 0, .2);
+  transition: background-color .13s cubic-bezier(.2, .8, .2, 1), border-color .13s cubic-bezier(.2, .8, .2, 1), color .13s ease, box-shadow .13s ease;
+}
+button:hover:enabled {
+  background: #565656;
+  border-color: #292929;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 1px 2px rgba(0, 0, 0, .28);
+}
+button:active:enabled {
+  background: #3A3A3A;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45);
+}
+button.mini, .group-head button:first-child, .node-name, .export-options button {
+  box-shadow: none;
+}
+button.mini:hover:enabled {
+  background: rgba(255, 255, 255, .08);
+  border-color: transparent;
+  box-shadow: none;
+}
+input:not([type=range]), select, textarea {
+  background: var(--field);
+  border-color: #363636;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .38);
+  transition: border-color .13s ease, background-color .13s ease;
+}
+input:not([type=range]):hover, select:hover, textarea:hover {
+  border-color: #4D4D4D;
+}
+input:not([type=range]):focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  background: #171717;
+  outline: none;
+}
+
+/* Restraint: remove neon glow & unify cool/warm icon colors */
+.update-dot { box-shadow: none; }
+.section-title > svg { color: var(--muted); }
+.sys-icon { color: var(--muted); background: #1A1A1A; }
+.group-head button:first-child > svg:first-child { color: #A6B4C8; }
+
+/* Principle card: restrained dark surface + 3px left accent bar (Stitch anti-slop) */
+.principle {
+  background: #23262B;
+  border: 1px solid #353A42;
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  padding: 9px 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+.principle > div { color: #9BB8E0; font-weight: 600; letter-spacing: 0.02em; }
+.principle h3 { color: var(--text); font-size: 14px; margin-top: 1px; }
+.principle code {
+  display: inline-block; margin-top: 2px; padding: 1px 5px; border-radius: 2px;
+  background: rgba(255, 255, 255, .05); color: #A8B6C8;
+}
+.principle p { color: #C9CDD4; font-size: 12px; line-height: 1.5; margin-top: 6px; }
+.principle small { color: #95A7C0; margin-top: 5px; }
+
+/* Parameter rows: crisp hierarchy + whisper reset button */
+.parameter { padding: 8px 9px; border-top: 1px solid rgba(255, 255, 255, .04); }
+.param-title strong { color: var(--text); font-weight: 600; font-size: 12.5px; }
+.param-title code {
+  margin-left: 6px; padding: 1px 4px; border-radius: 2px;
+  background: rgba(255, 255, 255, .04); color: var(--dim); font-size: 10.5px;
+}
+.reset-param { opacity: .48; transition: opacity .13s ease, color .13s ease; }
+.parameter:hover .reset-param, .reset-param:focus-visible { opacity: 1; }
+.param-hint { margin-top: 5px; padding-left: 7px; border-left: 2px solid #383838; }
+.param-hint p { color: #9E9E9E; font-size: 11.5px; line-height: 1.48; }
+
+/* Viewport glassmorphic floating HUD (restrained frosted charcoal) */
+.hud, .view-options, .viewport-foot {
+  background: rgba(22, 22, 22, .78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+}
+
+/* Thumbnail cards: subtle tactile zoom on hover, clean border selection */
+.thumb-stage img { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.thumb-card:hover .thumb-stage img { transform: scale(1.03); }
+.thumb-card.selected { box-shadow: 0 0 0 1px var(--accent); }
+.thumb-badge { background: rgba(18, 18, 18, .82); border: 1px solid rgba(255, 255, 255, .07); }
+
+/* Range sliders: crisp Blender-style numeric bar feel */
+input[type=range]::-webkit-slider-thumb {
+  transition: transform .12s cubic-bezier(.2, .8, .2, 1), background-color .12s ease;
+}
+input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.12); }
+
+/* Modal entrance micro-motion + frosted backdrop */
+dialog.modal::backdrop {
+  background: rgba(10, 10, 10, .62);
+  backdrop-filter: blur(4px);
+}
+dialog.modal[open] {
+  animation: modal-in .14s cubic-bezier(.2, .8, .2, 1);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(4px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

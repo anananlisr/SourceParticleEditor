@@ -8,7 +8,7 @@ import { LibraryError, ParticleLibrary } from './particleLibrary'
 import { SourceVpkMount } from './vpkReader'
 import { SourceGmaMount } from './gmaReader'
 
-export const APP_VERSION = '1.2.1'
+export const APP_VERSION = '1.2.2'
 const UPDATE_REPO = 'anananlisr/SourceParticleEditor'
 const UPDATE_SOURCES = [
   { name: 'GitHub', url: `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, prefix: '' },
