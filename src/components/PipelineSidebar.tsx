@@ -8,6 +8,7 @@ const icons = [Waves, Sprout, Activity, Magnet, Box, Layers3, Network]
 
 export default function PipelineSidebar({ onJumpChild }: { onJumpChild?: (parentId: string, childId: string) => void }) {
   const s = useEditor(), sys = system(), [closed, setClosed] = useState<string[]>([])
+  const parents = s.doc.systems.filter(d => d.id !== sys.id && d.children.some(c => c.childRef === sys.id))
   const jumpChild = (childId: string) => {
     onJumpChild?.(sys.id, childId)
     select(childId)
@@ -15,6 +16,14 @@ export default function PipelineSidebar({ onJumpChild }: { onJumpChild?: (parent
   return <aside className="sidebar pet-pipeline">
     <section className="tree">
       <div className="section-title"><Layers3 /><h2>粒子管线</h2></div>
+      {parents.length > 0 && <div className="parent-refs">
+        <small>被以下父系统引用（点击跳转）：</small>
+        <div className="parent-ref-list">
+          {parents.map(p => <button key={p.id} className="back-parent" title={'跳转到父系统：' + p.name} onClick={() => select(p.id)}>
+            <ArrowUpRight /><span>{p.name}</span>
+          </button>)}
+        </div>
+      </div>}
       <button className={'base ' + (s.target === 'system' ? 'selected' : '')} onClick={() => select(sys.id)}><SlidersHorizontal />系统基础属性</button>
       {pipelineNames.map((p, i) => {
         const Icon = icons[i], expanded = !closed.includes(p)

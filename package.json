@@ -1,6 +1,6 @@
 {
   "name": "source-particle-editor",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "MeowParticle · 独立起源引擎中文粒子与模型预览编辑器",
   "main": "dist-electron/main.cjs",
   "private": true,

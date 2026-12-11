@@ -138,7 +138,7 @@ const spriteShader = `
       vec3 v = mat3(modelViewMatrix) * velocity;
       // Differentiate perspective projection, so off-axis depth motion has a direction too.
       vec2 projected = v.xy + p.xy * v.z / max(0.001, -p.z);
-      if (dot(projected, projected) > 1e-8) roll = atan(projected.y, projected.x) - 1.57079633;
+      if (dot(projected, projected) > 1e-8) roll = atan(projected.y, projected.x) + 1.57079633;
       float projectedLength = shape.w * min(1.0, length(projected) / max(length(v), 0.001));
       corner.y = (position.y - 1.0) * projectedLength * 0.5;
     }

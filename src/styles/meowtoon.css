@@ -510,3 +510,8 @@ dialog.modal[open] {
 }
 
 
+
+.parent-refs { margin-bottom: 6px; padding: 5px 6px; border-radius: 3px; background: #242930; border: 1px solid #353D47; }
+.parent-refs > small { display: block; margin-bottom: 4px; color: #9BB8E0; font-size: 11px; }
+.parent-ref-list { display: flex; flex-direction: column; gap: 3px; max-height: 86px; overflow: auto; }
+.parent-ref-list .back-parent { margin-bottom: 0; }
